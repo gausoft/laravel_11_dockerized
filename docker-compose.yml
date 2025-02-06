@@ -1,54 +1,54 @@
 services:
-  traefik:
-    image: traefik:v2.10
-    container_name: traefik
-    restart: unless-stopped
-    command:
-      - "--api.dashboard=true" # Active l'interface Web de Traefik
-      - "--providers.docker=true" # Active la détection des services Docker
-      - "--entrypoints.web.address=:80" # Gère HTTP sur le port 80
-      - "--entrypoints.websecure.address=:443" # Gère HTTPS sur le port 443
-      - "--certificatesresolvers.myresolver.acme.email=gausoft@proton.me"
-      - "--certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json"
-      - "--certificatesresolvers.myresolver.acme.httpChallenge.entryPoint=web"
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock:ro" # Permet à Traefik d'accéder aux conteneurs Docker
-      - "./.docker/traefik/letsencrypt:/letsencrypt" # Stockage des certificats SSL
-    networks:
-      - laravel_network
+#   traefik:
+#     image: traefik:v2.10
+#     container_name: traefik
+#     restart: unless-stopped
+#     command:
+#       - "--api.dashboard=true" # Active l'interface Web de Traefik
+#       - "--providers.docker=true" # Active la détection des services Docker
+#       - "--entrypoints.web.address=:80" # Gère HTTP sur le port 80
+#       - "--entrypoints.websecure.address=:443" # Gère HTTPS sur le port 443
+#       - "--certificatesresolvers.myresolver.acme.email=gausoft@proton.me"
+#       - "--certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json"
+#       - "--certificatesresolvers.myresolver.acme.httpChallenge.entryPoint=web"
+#     ports:
+#       - "80:80"
+#       - "443:443"
+#     volumes:
+#       - "/var/run/docker.sock:/var/run/docker.sock:ro" # Permet à Traefik d'accéder aux conteneurs Docker
+#       - "./.docker/traefik/letsencrypt:/letsencrypt" # Stockage des certificats SSL
+#     networks:
+#       - laravel_network
   app:
     build:
       context: .docker
       dockerfile: php/Dockerfile
     container_name: laravel_11_app # Change this to your project name
     ports:
-      - "9001:9000"
+      - "${APP_PORT:-9001}:9000"
     volumes:
       - .:/var/www/html
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.laravel.rule=Host(`laradocker.com`)" # Change `example.com` par ton domaine
-      - "traefik.http.routers.laravel.entrypoints=websecure"
-      - "traefik.http.routers.laravel.tls.certresolver=myresolver"
-      - "traefik.http.services.laravel.loadbalancer.server.port=9000"
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.laravel.rule=Host(`laradocker.com`)" # Change `example.com` par ton domaine
+    #   - "traefik.http.routers.laravel.entrypoints=websecure"
+    #   - "traefik.http.routers.laravel.tls.certresolver=myresolver"
+    #   - "traefik.http.services.laravel.loadbalancer.server.port=9000"
     networks: # Connect to the laravel_network
       - laravel_network
     restart: unless-stopped
     depends_on: # Wait for the database to start
-      - traefik
+    #   - traefik
       - db
 
   nginx:
     image: nginx:alpine
     container_name: laravel_11_nginx
     ports:
-      - "8080:80"
+      - "${NGINX_PORT:-8080}:80"
     volumes:
       - .:/var/www/html
-      - ./.docker/nginx/default.conf:/etc/nginx/conf.d/default.conf # Nginx configuration
+      - ./.docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
     networks:
       - laravel_network
     depends_on:
@@ -57,12 +57,12 @@ services:
   db:
     image: postgres:17
     ports:
-      - "5433:5432"
+      - "${DB_PORT:-5433}:5432"
     restart: always
     environment:
-      POSTGRES_DB: laravel # Change this to your database name
-      POSTGRES_USER: root # Change this to your database user
-      POSTGRES_PASSWORD: root # Change this to your database password
+      POSTGRES_DB: "${DB_DATABASE:-laravel}" # Change this to your database name
+      POSTGRES_USER: "${DB_USERNAME:-root}" # Change this to your database user
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-root}" # Change this to your database password
     networks:
       - laravel_network
 

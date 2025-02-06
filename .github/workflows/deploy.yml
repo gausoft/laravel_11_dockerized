@@ -3,7 +3,7 @@ name: 🚀 Deploy Laravel App
 on:
   push:
     branches:
-      - main  # Change si tu déploies une autre branche
+      - main
 
 jobs:
   deploy:
@@ -22,8 +22,10 @@ jobs:
 
       - name: 🚀 Déploiement sur le serveur
         run: |
+          DEST_DIR="${{ secrets.DESTINATION_FOLDER }}"
+
           ssh ${{ secrets.SSH_USER }}@${{ secrets.SERVER_IP }} << 'EOF'
-            cd /home/user/laravel-docker
+            cd $DEST_DIR
             git pull origin main
             ./deploy.sh
           EOF

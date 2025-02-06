@@ -25,3 +25,15 @@ echo "🚀 Sortie du mode maintenance..."
 docker exec -it laravel_11_app php artisan up
 
 echo "✅ Déploiement terminé avec succès !"
+
+if [ $? -ne 0 ]; then
+    echo "❌ Échec du déploiement, rollback en cours..."
+    PREVIOUS_COMMIT=$(cat .git/previous_version)
+    git reset --hard $PREVIOUS_COMMIT
+    git pull origin main
+    docker-compose up --build -d
+    docker exec -it laravel_11_app php artisan migrate:rollback --force
+    docker exec -it laravel_11_supervisor supervisorctl restart all
+    echo "✅ Rollback terminé !"
+    exit 1
+fi
